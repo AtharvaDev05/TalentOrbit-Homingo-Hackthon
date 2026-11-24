@@ -1,0 +1,218 @@
+{
+  "name": "HireFlow - 5. Outreach & N-Day Followup Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "outreach-and-followup",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-outreach",
+      "name": "Webhook: Candidate Approved",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [160, 240]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.demoMode === true || $env.NEXT_PUBLIC_DEMO_MODE === 'true' }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "node-check-demo-mode",
+      "name": "Is Demo Mode?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [380, 240]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}/api/outreach/simulate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"candidateId\": \"{{ $json.candidate.id }}\",\n  \"targetInbox\": \"{{ $env.DEMO_TEST_INBOX || 'recruiting-demo@hireflow.ai' }}\",\n  \"status\": \"sent\",\n  \"demoNotice\": \"SAFE DEMO MODE: Candidate real email not contacted.\"\n}",
+        "options": {}
+      },
+      "id": "node-send-demo-email",
+      "name": "Send to Demo Test Inbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [640, 140]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.sendgrid.com/v3/mail/send",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.SENDGRID_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"personalizations\": [{\n    \"to\": [{ \"email\": \"{{ $json.candidate.email }}\" }]\n  }],\n  \"from\": { \"email\": \"founders@hireflow.ai\" },\n  \"subject\": \"{{ $json.outreach.subject }}\",\n  \"content\": [{ \"type\": \"text/plain\", \"value\": \"{{ $json.outreach.body }}\" }]\n}",
+        "options": {}
+      },
+      "id": "node-send-real-email",
+      "name": "Send Production Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [640, 340]
+    },
+    {
+      "parameters": {
+        "amount": 3,
+        "unit": "days"
+      },
+      "id": "node-wait-3-days",
+      "name": "Wait 3 Days for Reply",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [880, 240]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}/api/candidates/{{ $('Webhook: Candidate Approved').item.json.candidate.id }}/status",
+        "options": {}
+      },
+      "id": "node-check-reply-status",
+      "name": "Check Reply Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1100, 240]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.stage }}",
+              "operation": "notEqual",
+              "value2": "replied"
+            }
+          ]
+        }
+      },
+      "id": "node-if-no-reply",
+      "name": "If No Reply",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1320, 240]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}/api/outreach/simulate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"candidateId\": \"{{ $('Webhook: Candidate Approved').item.json.candidate.id }}\",\n  \"isFollowUp\": true,\n  \"subject\": \"Bump: {{ $('Webhook: Candidate Approved').item.json.outreach.subject }}\",\n  \"body\": \"{{ $('Webhook: Candidate Approved').item.json.outreach.followUpBody }}\"\n}",
+        "options": {}
+      },
+      "id": "node-dispatch-followup",
+      "name": "Dispatch Follow-Up Bump",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1540, 180]
+    }
+  ],
+  "connections": {
+    "Webhook: Candidate Approved": {
+      "main": [
+        [
+          {
+            "node": "Is Demo Mode?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Demo Mode?": {
+      "main": [
+        [
+          {
+            "node": "Send to Demo Test Inbox",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Production Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Demo Test Inbox": {
+      "main": [
+        [
+          {
+            "node": "Wait 3 Days for Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Production Email": {
+      "main": [
+        [
+          {
+            "node": "Wait 3 Days for Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 3 Days for Reply": {
+      "main": [
+        [
+          {
+            "node": "Check Reply Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Reply Status": {
+      "main": [
+        [
+          {
+            "node": "If No Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If No Reply": {
+      "main": [
+        [
+          {
+            "node": "Dispatch Follow-Up Bump",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

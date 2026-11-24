@@ -1,0 +1,90 @@
+{
+  "name": "HireFlow - 4. Human Approval Gate (Judgment Step)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "approval-gate",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-approval-start",
+      "name": "Webhook: Request Shortlist Approval",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [160, 240]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst brief = data.brief || {};\nconst shortlist = data.shortlist || [];\n\nconst summaryText = shortlist.map((c, i) => \n  `${i+1}. *${c.name}* (${c.currentTitle} @ ${c.currentCompany}) - *Score: ${c.score}/100*\\n   _Reason: ${c.reasoning}_`\n).join('\\n\\n');\n\nreturn [{\n  json: {\n    ...data,\n    formattedSummary: summaryText,\n    approvalUrl: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard?approve=all`,\n    rejectUrl: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard?reject=all`\n  }\n}];"
+      },
+      "id": "node-format-approval",
+      "name": "Format Slack/Telegram Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [380, 240]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.SLACK_WEBHOOK_URL || 'https://httpbin.org/post' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"⚡ *HireFlow Human Gate*: 5 Candidates Shortlisted for '{{ $json.brief.title }}'\\n\\n{{ $json.formattedSummary }}\\n\\n👉 <{{ $json.approvalUrl }}|Approve Batch> | ❌ <{{ $json.rejectUrl }}|Reject>\"\n}",
+        "options": {}
+      },
+      "id": "node-post-slack",
+      "name": "Post to Slack Approvals",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [620, 240]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'pending_human_approval', notificationSent: true, shortlistCount: ($json.shortlist || []).length }) }}",
+        "options": {}
+      },
+      "id": "node-respond-approval",
+      "name": "Respond Pending",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [840, 240]
+    }
+  ],
+  "connections": {
+    "Webhook: Request Shortlist Approval": {
+      "main": [
+        [
+          {
+            "node": "Format Slack/Telegram Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Slack/Telegram Message": {
+      "main": [
+        [
+          {
+            "node": "Post to Slack Approvals",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Slack Approvals": {
+      "main": [
+        [
+          {
+            "node": "Respond Pending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

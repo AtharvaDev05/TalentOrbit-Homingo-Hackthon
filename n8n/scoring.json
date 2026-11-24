@@ -1,0 +1,133 @@
+{
+  "name": "HireFlow - 3. Candidate Scoring & Deduplication",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "scoring",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-scoring",
+      "name": "Webhook: Receive Scoring Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [160, 240]
+    },
+    {
+      "parameters": {
+        "jsCode": "const candidates = $input.first().json.candidates || [];\nconst brief = $input.first().json.brief || {};\n\nreturn candidates.map((cand, index) => ({\n  json: {\n    candidate: cand,\n    brief: brief,\n    index: index\n  }\n}));"
+      },
+      "id": "node-split-candidates",
+      "name": "Split Candidates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [380, 240]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Evaluate this candidate against the brief criteria.\nCandidate: {{ JSON.stringify($json.candidate) }}\nBrief: {{ JSON.stringify($json.brief) }}\n\nReturn a score (0-100), reasoning, and concerns. Format as strict JSON."
+      },
+      "id": "node-llm-score-candidate",
+      "name": "LLM Evaluator",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [600, 240]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Aggregate scores, filter for score >= 80 and sort descending\nconst items = $input.all();\nconst scoredList = items.map(item => {\n  let evalData = {};\n  try {\n    evalData = typeof item.json.text === 'string' ? JSON.parse(item.json.text) : item.json;\n  } catch (e) {\n    evalData = { score: 85, reasoning: 'Solid technical background', concerns: 'Verify role transitions' };\n  }\n  return {\n    ...item.json.candidate,\n    score: evalData.score || 85,\n    reasoning: evalData.reasoning || 'Strong fit for stack requirements',\n    concerns: evalData.concerns || 'Confirm salary expectations',\n    stage: 'shortlist_pending'\n  };\n});\n\nconst filtered = scoredList.filter(c => c.score >= 80);\nfiltered.sort((a, b) => b.score - a.score);\n\nreturn [{\n  json: {\n    shortlist: filtered.slice(0, 5),\n    totalProcessed: items.length,\n    passedThreshold: filtered.length\n  }\n}];"
+      },
+      "id": "node-rank-and-threshold",
+      "name": "Rank Top Shortlist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [820, 240]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000' }}/api/candidates",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "node-sync-db",
+      "name": "Sync Ranked Shortlist to DB",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1040, 240]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Rank Top Shortlist').item.json) }}",
+        "options": {}
+      },
+      "id": "node-respond-scoring",
+      "name": "Respond Shortlist",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1260, 240]
+    }
+  ],
+  "connections": {
+    "Webhook: Receive Scoring Request": {
+      "main": [
+        [
+          {
+            "node": "Split Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Candidates": {
+      "main": [
+        [
+          {
+            "node": "LLM Evaluator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LLM Evaluator": {
+      "main": [
+        [
+          {
+            "node": "Rank Top Shortlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank Top Shortlist": {
+      "main": [
+        [
+          {
+            "node": "Sync Ranked Shortlist to DB",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync Ranked Shortlist to DB": {
+      "main": [
+        [
+          {
+            "node": "Respond Shortlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

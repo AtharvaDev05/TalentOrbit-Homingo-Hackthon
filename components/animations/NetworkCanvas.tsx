@@ -21,7 +21,6 @@ export function NetworkCanvas() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Check prefers-reduced-motion
     const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     const prefersReducedMotion = mediaQuery.matches;
 
@@ -37,29 +36,29 @@ export function NetworkCanvas() {
 
     window.addEventListener('resize', handleResize);
 
-    // Particle nodes representing candidate signals and agents
-    const nodeCount = Math.min(Math.floor(width / 32), 42);
+    const nodeCount = Math.min(Math.floor(width / 36), 36);
     const nodes: Node[] = [];
-    const colors = ['#8b5cf6', '#06b6d4', '#6366f1', '#10b981'];
+    // Restrained slate-blue particles with subtle acid-lime highlights
+    const colors = ['#64748B', '#475569', '#94A3B8', '#C6F36B'];
 
     for (let i = 0; i < nodeCount; i++) {
+      const isLime = i % 6 === 0;
       nodes.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: prefersReducedMotion ? 0 : (Math.random() - 0.5) * 0.45,
-        vy: prefersReducedMotion ? 0 : (Math.random() - 0.5) * 0.45,
-        radius: Math.random() * 2 + 1.5,
-        color: colors[Math.floor(Math.random() * colors.length)],
-        alpha: Math.random() * 0.5 + 0.3
+        vx: prefersReducedMotion ? 0 : (Math.random() - 0.5) * 0.35,
+        vy: prefersReducedMotion ? 0 : (Math.random() - 0.5) * 0.35,
+        radius: isLime ? 2.2 : Math.random() * 1.5 + 1.2,
+        color: isLime ? '#C6F36B' : colors[i % 3],
+        alpha: isLime ? 0.65 : Math.random() * 0.35 + 0.2,
       });
     }
 
-    const maxDistance = 140;
+    const maxDistance = 135;
 
     const render = () => {
       ctx.clearRect(0, 0, width, height);
 
-      // Draw connection lines
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
           const dx = nodes[i].x - nodes[j].x;
@@ -67,9 +66,9 @@ export function NetworkCanvas() {
           const dist = Math.sqrt(dx * dx + dy * dy);
 
           if (dist < maxDistance) {
-            const lineAlpha = (1 - dist / maxDistance) * 0.15;
+            const lineAlpha = (1 - dist / maxDistance) * 0.14;
             ctx.beginPath();
-            ctx.strokeStyle = `rgba(139, 92, 246, ${lineAlpha})`;
+            ctx.strokeStyle = `rgba(148, 163, 184, ${lineAlpha})`;
             ctx.lineWidth = 1;
             ctx.moveTo(nodes[i].x, nodes[i].y);
             ctx.lineTo(nodes[j].x, nodes[j].y);
@@ -78,17 +77,13 @@ export function NetworkCanvas() {
         }
       }
 
-      // Draw and update nodes
       for (const node of nodes) {
         ctx.beginPath();
         ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
         ctx.fillStyle = node.color;
         ctx.globalAlpha = node.alpha;
-        ctx.shadowColor = node.color;
-        ctx.shadowBlur = 8;
         ctx.fill();
         ctx.globalAlpha = 1.0;
-        ctx.shadowBlur = 0;
 
         if (!prefersReducedMotion) {
           node.x += node.vx;
@@ -115,7 +110,7 @@ export function NetworkCanvas() {
   return (
     <canvas
       ref={canvasRef}
-      className="absolute inset-0 pointer-events-none opacity-40 z-0"
+      className="absolute inset-0 pointer-events-none opacity-45 z-0"
       aria-hidden="true"
     />
   );

@@ -1,11 +1,22 @@
 import type { Metadata } from 'next';
+import { Inter } from 'next/font/google';
 import './globals.css';
 import Link from 'next/link';
-import { Play, Terminal, Plus, ShieldCheck, Sparkles } from 'lucide-react';
+import { Play } from 'lucide-react';
+import { NavAuthBadge } from '@/components/layout/NavAuthBadge';
+import { NavbarLinks } from '@/components/layout/NavbarLinks';
+import { ThemeToggle } from '@/components/layout/ThemeToggle';
+
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
-  title: 'HireFlow | The Full-Stack AI Recruiting Agency',
-  description: 'An autonomous agent-run recruiting firm for startups. Sources candidates via Crustdata, scores with LLMs, drafts personalized outreach, with human judgment in the loop.',
+  title: 'TalentOrbit | Autonomous AI Recruiting Operations',
+  description:
+    'An autonomous agent-run recruiting firm for startups. Sources candidates via Crustdata, scores with Gemini, drafts personalized outreach, with human judgment in the loop.',
 };
 
 export default function RootLayout({
@@ -14,48 +25,38 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-[#07080d] text-zinc-100 flex flex-col antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
-        {/* Navigation Bar */}
-        <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-black/70 backdrop-blur-xl">
+    <html lang="en" className={inter.variable}>
+      <body className="min-h-screen bg-[#F5F7FA] text-[#172337] flex flex-col font-sans antialiased selection:bg-[#C6F36B] selection:text-[#101D32]">
+        {/* Persistent Top Navbar */}
+        <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-[#101D32] text-white">
           <div className="max-w-7xl mx-auto flex h-16 items-center justify-between px-4 sm:px-6">
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-7">
               <Link href="/" className="flex items-center gap-2.5 group">
-                <span className="h-8 w-8 rounded-xl bg-gradient-to-tr from-violet-600 via-indigo-600 to-cyan-400 flex items-center justify-center text-white font-extrabold text-sm shadow-[0_0_15px_rgba(139,92,246,0.4)] group-hover:scale-105 transition-transform">
-                  HF
+                <img
+                  src="/logo.png"
+                  alt="TalentOrbit Logo"
+                  className="h-8 w-auto rounded-md object-contain"
+                />
+                <span className="text-lg font-semibold tracking-tight text-white">
+                  TalentOrbit
                 </span>
-                <span className="text-xl font-extrabold tracking-tight text-white group-hover:text-cyan-300 transition-colors">
-                  HireFlow
-                </span>
-                <span className="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded-full bg-violet-950/80 border border-violet-500/40 text-violet-300">
+                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#172944] border border-white/10 text-[#C6F36B]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#C6F36B]" />
                   AI Firm
                 </span>
               </Link>
 
-              <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-zinc-400">
-                <Link href="/" className="hover:text-white transition-colors">
-                  Architecture
-                </Link>
-                <Link href="/demo" className="hover:text-cyan-300 transition-colors flex items-center gap-1.5 text-cyan-400">
-                  <Play className="h-3 w-3 fill-cyan-400" />
-                  Live Demo
-                </Link>
-                <Link href="/dashboard" className="hover:text-white transition-colors flex items-center gap-1.5">
-                  <Terminal className="h-3.5 w-3.5" />
-                  Pipeline Dashboard
-                </Link>
-                <Link href="/brief" className="hover:text-white transition-colors">
-                  Job Brief Intake
-                </Link>
-              </nav>
+              <NavbarLinks />
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <ThemeToggle />
+              <NavAuthBadge />
               <Link
                 href="/demo"
-                className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-violet-600 to-cyan-500 hover:from-violet-500 hover:to-cyan-400 text-white font-semibold text-xs shadow-md shadow-violet-900/30 flex items-center gap-1.5 transition-all transform hover:-translate-y-0.5"
+                className="px-3.5 py-2 rounded-[10px] bg-[#C6F36B] hover:bg-[#B4E65B] text-[#101D32] font-semibold text-xs flex items-center gap-1.5 transition-colors shadow-sm"
               >
-                <Play className="h-3 w-3 fill-white" />
+                <Play className="h-3 w-3 fill-[#101D32]" />
                 <span>Run Live Demo</span>
               </Link>
             </div>
@@ -63,9 +64,7 @@ export default function RootLayout({
         </header>
 
         {/* Main Content */}
-        <main className="flex-1">
-          {children}
-        </main>
+        <main className="flex-1">{children}</main>
       </body>
     </html>
   );

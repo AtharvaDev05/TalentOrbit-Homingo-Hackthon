@@ -61,8 +61,16 @@ export interface Candidate {
   approvalStatus: 'unreviewed' | 'approved' | 'rejected';
   rejectionReason?: string;
   
-  // Outreach
+  // Outreach & Rejection
   outreachMessage?: OutreachDraft;
+  rejectionEmail?: {
+    id: string;
+    subject: string;
+    body: string;
+    reason: string;
+    sentAt: string;
+    demoTestInbox?: string;
+  };
 }
 
 export interface OutreachDraft {

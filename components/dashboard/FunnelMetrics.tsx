@@ -21,12 +21,15 @@ interface FunnelMetricsProps {
 }
 
 export function FunnelMetrics({ metrics }: FunnelMetricsProps) {
+  const base = Math.max(metrics.totalSourced, 1);
+  const toPct = (val: number) => (val === 0 ? 0 : Math.max(Math.round((val / base) * 100), 6));
+
   const funnelSteps = [
     { label: "Sourced (Crustdata)", count: metrics.totalSourced, pct: 100, color: "from-violet-600 to-indigo-600" },
-    { label: "AI Scored (Fit ≥ 80)", count: metrics.totalScored, pct: 100, color: "from-indigo-600 to-blue-600" },
-    { label: "Shortlisted (Founder Gate)", count: metrics.totalShortlisted, pct: 45, color: "from-blue-600 to-cyan-500" },
-    { label: "Outreach Contacted", count: metrics.totalContacted, pct: 25, color: "from-cyan-500 to-teal-400" },
-    { label: "Candidate Replied", count: metrics.totalReplied, pct: 12, color: "from-teal-400 to-emerald-400" },
+    { label: "AI Scored", count: metrics.totalScored, pct: toPct(metrics.totalScored), color: "from-indigo-600 to-blue-600" },
+    { label: "Approved (Founder Gate)", count: metrics.totalApproved, pct: toPct(metrics.totalApproved), color: "from-blue-600 to-cyan-500" },
+    { label: "Outreach Contacted", count: metrics.totalContacted, pct: toPct(metrics.totalContacted), color: "from-cyan-500 to-teal-400" },
+    { label: "Candidate Replied", count: metrics.totalReplied, pct: toPct(metrics.totalReplied), color: "from-teal-400 to-emerald-400" },
   ];
 
   return (

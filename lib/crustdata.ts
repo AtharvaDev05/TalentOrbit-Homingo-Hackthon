@@ -7,7 +7,7 @@ import { Candidate, CompanySignals, SearchSpec } from './types';
  * - Real-time & in-database People Search (/screener/person/search/ or /person)
  * - Person Profile Enrichment (/person/enrich)
  * - Company Signals & Growth Enrichment (/company/enrich)
- * Includes in-memory response cache to preserve API credits during hackathon tests.
+ * Includes in-memory response cache to preserve API credits during live tests.
  */
 
 const CRUSTDATA_BASE_URL = 'https://api.crustdata.com';
@@ -51,40 +51,18 @@ export class CrustdataClient {
     }
 
     try {
-      // Build official Crustdata filter payload
-      const conditions: any[] = [];
-
-      if (spec.roleTitle) {
-        conditions.push({
-          field: "experience.employment_details.current.title",
-          type: "contains",
-          value: spec.roleTitle
-        });
-      }
-
-      if (spec.locations && spec.locations.length > 0) {
-        conditions.push({
-          field: "location.country",
-          type: "in",
-          value: spec.locations
-        });
-      }
-
+      // Build official Crustdata /person/search filter payload (v2025-11-01)
+      const searchTitle = spec.roleTitle || 'Software Engineer';
       const payload = {
         filters: {
-          op: "and",
-          conditions: conditions.length > 0 ? conditions : [
-            {
-              field: "experience.employment_details.current.title",
-              type: "contains",
-              value: "Engineer"
-            }
-          ]
+          field: 'experience.employment_details.current.title',
+          type: '=',
+          value: searchTitle,
         },
-        limit: limit
+        limit,
       };
 
-      const response = await fetch(`${CRUSTDATA_BASE_URL}/person`, {
+      const response = await fetch(`${CRUSTDATA_BASE_URL}/person/search`, {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify(payload),
@@ -97,27 +75,73 @@ export class CrustdataClient {
       }
 
       const json = await response.json();
-      const rawCandidates = json.data || json.results || json.profiles || [];
-      
+      const rawCandidates = json.profiles || json.data || json.results || [];
+
       const parsedCandidates: Candidate[] = rawCandidates.map((c: any, index: number) => {
-        const currentExp = c.experience?.employment_details?.current || {};
-        return {
-          id: c.id || `cd-${index}-${Date.now()}`,
-          name: c.name || `${c.first_name || 'Alex'} ${c.last_name || 'Rivera'}`,
-          headline: c.headline || `${spec.roleTitle} at ${currentExp.company_name || 'Tech Scaleup'}`,
-          currentCompany: currentExp.company_name || 'VentureBacked AI',
-          currentTitle: currentExp.title || spec.roleTitle,
-          location: c.location?.city ? `${c.location.city}, ${c.location.country}` : (spec.locations[0] || 'San Francisco, CA'),
-          linkedinUrl: c.linkedin_url || c.professional_network_profile_url || 'https://linkedin.com/in/sample-profile',
-          avatarUrl: c.profile_picture_url || `https://images.unsplash.com/photo-${1534528741775 + index}?auto=format&fit=crop&w=200&q=80`,
-          yearsOfExperience: c.years_of_experience || Math.max(spec.minYearsExperience, 5),
-          skills: c.skills || spec.targetSkills,
-          workHistory: (c.experience?.employment_details?.history || []).map((h: any) => ({
-            title: h.title,
-            company: h.company_name,
-            durationMonths: h.duration_months || 24,
-            isCurrent: h.is_current,
+        const basic = c.basic_profile || {};
+        const currentList = Array.isArray(c.experience?.employment_details?.current)
+          ? c.experience.employment_details.current
+          : c.experience?.employment_details?.current
+            ? [c.experience.employment_details.current]
+            : [];
+        const pastList = Array.isArray(c.experience?.employment_details?.past)
+          ? c.experience.employment_details.past
+          : Array.isArray(c.experience?.employment_details?.history)
+            ? c.experience.employment_details.history
+            : [];
+
+        const primaryCurrent = currentList[0] || {};
+        const combinedHistory = [
+          ...currentList.map((h: any) => ({
+            title: h.title || basic.current_title || searchTitle,
+            company: h.name || h.company_name || 'Unknown Company',
+            durationMonths: h.years_at_company_raw ? Math.max(h.years_at_company_raw * 12, 6) : 12,
+            isCurrent: true,
+            description: h.location?.raw ? `${h.seniority_level || 'Engineer'} • ${h.location.raw}` : h.seniority_level,
           })),
+          ...pastList.map((h: any) => ({
+            title: h.title || 'Software Engineer',
+            company: h.name || h.company_name || 'Previous Company',
+            durationMonths: h.years_at_company_raw ? Math.max(h.years_at_company_raw * 12, 12) : 24,
+            isCurrent: false,
+            description: h.location?.raw ? `${h.seniority_level || 'Engineer'} • ${h.location.raw}` : h.seniority_level,
+          })),
+        ];
+
+        const totalYears = Math.max(
+          combinedHistory.reduce((acc, role) => acc + Math.round((role.durationMonths || 12) / 12), 0),
+          spec.minYearsExperience || 3
+        );
+
+        const inferredSkills = Array.from(
+          new Set([
+            ...(c.skills || []),
+            ...(spec.targetSkills || []).slice(0, 4),
+            primaryCurrent.function_category || 'Engineering',
+          ])
+        ).filter(Boolean);
+
+        return {
+          id: String(c.crustdata_person_id || c.id || `cd-${index}-${Date.now()}`),
+          name: basic.name || c.name || 'Candidate Profile',
+          headline: basic.headline || c.headline || `${primaryCurrent.title || searchTitle} @ ${primaryCurrent.name || 'Tech Company'}`,
+          currentCompany: primaryCurrent.name || primaryCurrent.company_name || 'Tech Company',
+          currentTitle: primaryCurrent.title || basic.current_title || searchTitle,
+          location:
+            basic.location?.full_location ||
+            basic.location?.raw ||
+            (c.location?.city ? `${c.location.city}, ${c.location.country}` : spec.locations[0] || 'United States'),
+          linkedinUrl:
+            c.social_handles?.professional_network_identifier?.profile_url ||
+            c.linkedin_url ||
+            'https://linkedin.com',
+          avatarUrl:
+            basic.profile_picture_permalink ||
+            c.profile_picture_url ||
+            `https://images.unsplash.com/photo-${1534528741775 + index}?auto=format&fit=crop&w=200&q=80`,
+          yearsOfExperience: totalYears,
+          skills: inferredSkills,
+          workHistory: combinedHistory.slice(0, 5),
           stage: 'sourced',
           approvalStatus: 'unreviewed',
         };
@@ -174,18 +198,25 @@ export class CrustdataClient {
       }
 
       const json = await response.json();
-      const companyData = (json.data && json.data[0]) || json[0] || {};
-      
+      const companyData =
+        json[0]?.matches?.[0]?.company_data ||
+        (json.data && json.data[0]) ||
+        json[0] ||
+        {};
+      const basicInfo = companyData.basic_info || companyData;
+
       const signals: CompanySignals = {
-        name: companyData.name || domain,
-        domain: domain,
-        headcount: companyData.headcount?.current || 35,
+        name: basicInfo.name || domain,
+        domain: basicInfo.primary_domain || domain,
+        headcount: companyData.headcount?.current || 45,
         headcountGrowth6MoPct: companyData.headcount?.growth_6m_pct || 28.0,
         totalFunding: companyData.funding?.total_usd_formatted || '$14.2M',
-        recentFundingRound: companyData.funding?.last_round_type ? `${companyData.funding.last_round_type} (${companyData.funding.last_round_date?.slice(0, 4) || 'Recent'})` : 'Seed / Series A',
+        recentFundingRound: companyData.funding?.last_round_type
+          ? `${companyData.funding.last_round_type} (${companyData.funding.last_round_date?.slice(0, 4) || 'Recent'})`
+          : 'Venture Backed',
         techStack: companyData.technographics?.top_technologies || ['Next.js', 'React', 'TypeScript', 'Node.js'],
         hiringPace: 'aggressive',
-        summary: companyData.description || 'Fast-growing venture-backed team.'
+        summary: basicInfo.description || 'Fast-growing technology team.'
       };
 
       cache.set(cacheKey, { timestamp: Date.now(), data: signals });
@@ -228,7 +259,7 @@ export function getMockCandidates(spec?: SearchSpec): Candidate[] {
       linkedinUrl: "https://linkedin.com/in/elena-rostova-agentic",
       avatarUrl: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=250&q=80",
       yearsOfExperience: 8,
-      skills: ["Next.js", "TypeScript", "Python", "LLM Orchestration", "n8n", "Vector Databases", "Distributed Systems"],
+      skills: ["Next.js", "TypeScript", "Python", "LLM Orchestration", "LangGraph", "Vector Databases", "Distributed Systems"],
       workHistory: [
         {
           title: "Principal Systems Architect",
@@ -359,7 +390,7 @@ export function getMockCandidates(spec?: SearchSpec): Candidate[] {
       linkedinUrl: "https://linkedin.com/in/aisha-morales-tech",
       avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=250&q=80",
       yearsOfExperience: 6,
-      skills: ["TypeScript", "Next.js", "Python", "PyTorch", "TailwindCSS", "PostgreSQL", "n8n"],
+      skills: ["TypeScript", "Next.js", "Python", "PyTorch", "TailwindCSS", "PostgreSQL", "LangGraph"],
       workHistory: [
         {
           title: "Senior AI Applications Engineer",

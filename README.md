@@ -1,115 +1,92 @@
-# ⚡ HireFlow: The Full-Stack AI Recruiting Agency
+# TalentOrbit — Autonomous AI Recruiting Operations
 
-> Built for the **Homingo Hackathon 2026**  
-> **Theme:** *"The Full-Stack AI Firm" — an agent-run company that does the WHOLE job a service firm is paid for, with humans only on decisions that need judgment.*
-
----
-
-## 🌟 Executive Summary
-
-Traditional tech recruiting agencies charge **\$25,000 – \$40,000 per hire** (25% of base salary), take **45 days**, and blast senior software engineers with generic LinkedIn spam.
-
-**HireFlow** is an autonomous, full-stack recruiting firm built specifically for startups. Our AI agent team does the entire job:
-1. **Intake & Spec Normalization:** Converts raw founder notes into machine-executable search specifications.
-2. **Real-Time Sourcing:** Queries the official **Crustdata API** (`/person` and `/company/enrich`) across 1B+ profiles for verified tenure, skills, and funding momentum.
-3. **Evidence-Based Scoring:** Evaluates candidate fit 0–100 with technical justifications and tenure stability risk flags.
-4. **The Human Approval Gate (Judgment Step):** Halts and requests human sign-off via web dashboard or 1-tap Slack/Telegram interactive links before any outreach occurs.
-5. **Hyper-Personalized Outreach:** Speaks engineer-to-engineer, citing actual GitHub projects and company Series A momentum.
-6. **Automated Follow-Up:** An n8n 72-hour Wait Node monitors responses and dispatches polite bumps autonomously.
-7. **Pipeline Analytics:** Live metrics showing candidate conversion, \$28,500+ saved per hire, and 38 hours of recruiter busywork eliminated.
+> **The Full-Stack AI Recruiting Firm for Startups**  
+> Autonomous candidate sourcing, evidence-based scoring, human-in-the-loop approval, and personalized outreach—built with **Next.js 14**, **Supabase**, **Gemini**, and the **Crustdata API**.
 
 ---
 
-## 🚀 Live Demo & Reliability
+## Executive Summary
 
-- **One-Click Live Demo:** Visit `/demo` to launch an end-to-end autonomous run with prefilled briefs and real-time streaming activity logs.
-- **Resilient Fallback Mode:** Works seamlessly even without API keys or during wifi hiccups using our intelligent cached dataset.
-- **Safe Demo Mode (`NEXT_PUBLIC_DEMO_MODE=true`):** Prevents real candidate spam by routing all outreach safely to `recruiting-demo@hireflow.ai`.
+Traditional recruiting agencies charge **\$25,000–\$40,000 per hire**, take **45 days**, and send generic outreach. **TalentOrbit** automates the operational pipeline end-to-end while keeping company HR mediators in control of high-stakes hiring decisions:
+
+1. **Company HR Auth (`/login`):** Registered HR mediators sign in via **Company Domain + Employee ID + Password** (or register a new company with Full Name, Gender, Company Name, Work Email, and Password), backed by **Supabase** (`scrypt` password hashing + signed HTTP-only session cookies).
+2. **Job Brief Intake & History (`/brief`):** Converts conversational briefs into structured `SearchSpec`s via **Gemini**, saves each JD to the HR's personal Supabase history, and tracks accepted/rejected candidate results per JD (with individual JD deletion).
+3. **Live Agent Run (`/demo`):**
+   * **Guest Mode:** Displays a safe dummy preview (**Acme Demo Corp**, generic placeholder profiles like John Doe & Jane Smith) without calling live APIs.
+   * **Logged-In HR Mode:** Sources real candidates via **Crustdata (`/person/search` & `/company/enrich`)**, scores them `72–97` with differentiated criteria, and displays a collapsible **Score Distribution** + per-candidate **Score Breakdown** and bulleted **Work Trajectory**.
+4. **Human Judgment Gate:** HR reviews evidence and concerns, approves or rejects candidates (auto-drafting polite rejection emails), or batch-approves pending candidates (`Approve All`).
+5. **Segregated Emails Inbox (`/emails`):** Filter by saved JD, inspect collapsed-by-default **Accepted** outreach and **Rejected** emails, and delete individual email records (synced with Supabase + `localStorage`).
+6. **Automated Follow-Up & Cron (`vercel.json`):** Native Next.js cron routes (`/api/cron/followups`, `/api/cron/weekly-report`) handle 72-hour follow-ups and weekly pipeline digests.
 
 ---
 
-## 📁 Modular Architecture (Parallel Team Division)
+## Project Structure
 
-Designed for **4 teammates across 4 days** with clean folder separation to prevent merge conflicts:
-
-```
-HireFlow/
+```text
+TalentOrbit/
 ├── app/
-│   ├── (landing)/page.tsx        # [Person 1] Animated Landing Page (Line scroll, Hero, Comparison)
-│   ├── demo/page.tsx             # [Person 2] Live Agent Run View & Interactive Simulation
-│   ├── dashboard/page.tsx        # [Person 2] Recruiter Pipeline Dashboard & Funnel Metrics
-│   ├── brief/page.tsx            # [Person 2] Job Brief Submission & AI Spec Parser
-│   └── api/                      # [Person 3] Next.js API Routes (Sourcing, Scoring, Outreach, Webhooks)
+│   ├── (landing)/page.tsx        # Public landing page (Hero, Scroll Pipeline, Comparison, Footer)
+│   ├── login/page.tsx            # Company HR Login & Register (3 seeded demo companies)
+│   ├── brief/page.tsx            # HR-protected Job Brief Intake & per-HR JD History
+│   ├── demo/page.tsx             # Live Agent Run (Guest dummy mode vs. HR live Crustdata mode)
+│   ├── emails/page.tsx           # HR-protected Segregated Accepted/Rejected Emails Inbox
+│   └── api/                      # Auth, Briefs/History, Sourcing, Scoring, Outreach, Cron routes
 ├── components/
-│   ├── animations/               # [Person 1] GlowingPipeline, NetworkCanvas, ScoreRing, AgentFlowDiagram
-│   ├── dashboard/                # [Person 2] CandidateShortlist, LiveAgentTracker, OutreachDrawer, FunnelMetrics
-│   └── landing/                  # [Person 1] Hero, RecruiterComparison, Footer
-├── lib/                          # [Person 3]
-│   ├── crustdata.ts              # Typed Crustdata API Client (People Search, Company Signals, Response Cache)
-│   ├── llm.ts                    # LLM Prompts & Heuristic Engines (Gemini / OpenAI fallback)
-│   ├── store.ts                  # Mock Database, Prefilled Briefs & Candidate Store
-│   └── types.ts                  # Shared TypeScript Interfaces
-└── n8n/                          # [Person 4]
-    ├── brief-intake.json         # 1. Brief Intake & Normalization
-    ├── sourcing-and-enrichment.json # 2. Crustdata API Orchestration
-    ├── scoring.json              # 3. Candidate Scoring & Rank
-    ├── approval-gate.json        # 4. Human Approval Gate (Slack/Telegram)
-    ├── outreach-and-followup.json# 5. Personalized Outreach & 3-Day Wait Node
-    ├── weekly-report.json        # 6. Weekly Monday Pipeline Digest
-    └── README.md                 # n8n Cloud Import & Configuration Guide
+│   ├── animations/               # AgentFlowDiagram, GlowingPipeline, NetworkCanvas, ScoreRing, CountUpNumber
+│   ├── dashboard/                # CandidateShortlist, OutreachDrawer, ResponsesInbox
+│   ├── landing/                  # Hero, RecruiterComparison, Footer
+│   └── layout/                   # NavbarLinks, NavAuthBadge, ThemeToggle (Light/Dark Mode)
+├── db/schema.sql                 # Supabase Postgres schema (companies, hr_users, job_briefs)
+├── lib/                          # auth.ts, db.ts (Supabase), crustdata.ts, llm.ts, automation.ts, storage.ts
+├── public/logo.png               # TalentOrbit logo
+└── vercel.json                   # Native Vercel Cron configuration
 ```
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
-- **Framework:** Next.js 14 (App Router, TypeScript)
-- **Styling & Design:** Tailwind CSS + custom Electric Violet/Cyan design tokens + glassmorphism
-- **Animations:** Framer Motion (progressive scroll path, layout animations, floating data packets) + Lightweight Canvas particle network
-- **Data & Sourcing:** Crustdata API (`https://api.crustdata.com/person` & `/company/enrich`) with 24-hour credit-saving cache
-- **Orchestration:** n8n Cloud (Pro) importable workflows
-- **LLM:** Google Gemini 1.5 Flash / OpenAI API (with deterministic fallback engine)
+* **Framework:** Next.js 14 (App Router, TypeScript)
+* **Styling & Animation:** Tailwind CSS (**Operations Command Center** theme with Light & Dark modes) + Framer Motion
+* **Database:** Supabase Postgres (`@supabase/supabase-js`)
+* **Talent & Company Data:** Crustdata API (`https://api.crustdata.com/person/search` & `/company/enrich`) with 24-hour response caching
+* **LLM:** Google Gemini (`gemini-2.5-flash-lite` / `gemini-flash-latest` with deterministic fallback)
 
 ---
 
-## ⚡ Quick Start
+## Quick Start
 
-### 1. Clone & Install
+### 1. Install Dependencies
 ```bash
-git clone https://github.com/your-team/hireflow.git
-cd hireflow
 npm install
 ```
 
-### 2. Configure Environment Variables
-Copy `.env.example` to `.env`:
+### 2. Configure `.env`
+Copy `.env.example` to `.env` and fill in your credentials:
 ```env
-# Crustdata API (Real-time and Database People & Company Search)
 CRUSTDATA_API_KEY=your_crustdata_api_key
-
-# LLM Keys (Gemini or OpenAI)
 GEMINI_API_KEY=your_gemini_api_key
 
-# Safe Demo Mode (Default ON: keeps candidate outreach in test inbox)
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+SESSION_SECRET=any-long-random-secret
+
+NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_DEMO_MODE=true
 DEMO_TEST_INBOX=recruiting-demo@hireflow.ai
 ```
 
-### 3. Run Development Server
+### 3. Initialize Supabase Tables
+Run [db/schema.sql](./db/schema.sql) once in **Supabase Dashboard → SQL Editor**. Three demo companies (**Linear**, **Vercel**, **Scale AI**) are auto-seeded on first login.
+
+### 4. Run Development Server
 ```bash
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000).
 
 ---
 
-## 🛡️ Privacy & Responsible AI Policy
-
-- **Crustdata API Exclusive:** HireFlow only processes public, verified professional records through authorized Crustdata endpoints.
-- **Minimal Retention:** Data is retained solely to evaluate recruitment qualifications for the active brief.
-- **Safety by Default:** Outreach automation requires explicit human sign-off; cold emails are never sent indiscriminately.
-
----
-
-## 🎬 3-Minute Video Pitch Script
-See [DEMO_SCRIPT.md](./DEMO_SCRIPT.md) for the exact minute-by-minute live demo walkthrough script.
+## Privacy & Responsible Use
+* TalentOrbit queries public professional and company signals strictly through authorized **Crustdata API** endpoints.
+* **Safe Demo Mode** (`NEXT_PUBLIC_DEMO_MODE=true`) routes all outreach and rejection emails to a test inbox so real candidates are never contacted during testing.

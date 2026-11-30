@@ -7,122 +7,115 @@ import { Check, X, Zap, Clock, DollarSign, Brain, Users } from 'lucide-react';
 export function RecruiterComparison() {
   const comparisons = [
     {
-      metric: "Agency Commission Fee",
-      traditional: "$25,000 – $40,000 (25% base)",
+      metric: 'Agency Commission Fee',
+      traditional: '$25,000 – $40,000 (25% base)',
       traditionalBar: 90,
-      hireflow: "Flat $499 / hire (or SaaS)",
+      hireflow: 'Flat $499 / hire (or SaaS)',
       hireflowBar: 10,
-      hireflowWins: true,
       icon: DollarSign,
-      note: "Save 95%+ of typical headhunter placement fees."
+      note: 'Save 95%+ of typical headhunter placement fees.',
     },
     {
-      metric: "Time to First Shortlist",
-      traditional: "21 – 45 days",
+      metric: 'Time to First Shortlist',
+      traditional: '21 – 45 days',
       traditionalBar: 85,
-      hireflow: "48 hours autonomous",
+      hireflow: '48 hours autonomous',
       hireflowBar: 15,
-      hireflowWins: true,
       icon: Clock,
-      note: "Crustdata real-time search processes 100+ profiles in seconds."
+      note: 'Crustdata real-time search processes 100+ profiles in seconds.',
     },
     {
-      metric: "Outreach Personalization",
-      traditional: "Generic LinkedIn InMail spam",
+      metric: 'Outreach Personalization',
+      traditional: 'Generic LinkedIn InMail spam',
       traditionalBar: 30,
-      hireflow: "Deep engineer-to-engineer hooks",
+      hireflow: 'Deep engineer-to-engineer hooks',
       hireflowBar: 95,
-      hireflowWins: true,
       icon: Brain,
-      note: "LLM analyzes actual repos, tech stacks, and company funding momentum."
+      note: 'LLM analyzes actual repos, tech stacks, and company funding momentum.',
     },
     {
-      metric: "Human Effort Required",
-      traditional: "15+ hours vetting resume stacks",
+      metric: 'Human Effort Required',
+      traditional: '15+ hours vetting resume stacks',
       traditionalBar: 80,
-      hireflow: "10 minutes (One-tap Judgment Gate)",
+      hireflow: '10 minutes (One-tap Judgment Gate)',
       hireflowBar: 12,
-      hireflowWins: true,
       icon: Users,
-      note: "Humans only review the final shortlist & approve outreach batch."
-    }
+      note: 'Humans only review the final shortlist & approve outreach batch.',
+    },
   ];
 
   return (
-    <section className="py-24 px-4 max-w-5xl mx-auto relative z-10">
-      <div className="text-center mb-16">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-medium bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 mb-3">
-          <Zap className="h-3.5 w-3.5" />
-          UNIT ECONOMICS & SPEED COMPARISON
+    <section className="py-20 px-4 max-w-5xl mx-auto relative z-10">
+      <div className="text-center mb-12">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-semibold bg-white text-[#101D32] border border-[#E5EAF0] mb-3">
+          <Zap className="h-3.5 w-3.5 text-[#269B69]" />
+          UNIT ECONOMICS &amp; SPEED COMPARISON
         </div>
-        <h2 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-          Traditional Agency vs.{' '}
-          <span className="bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent">
-            HireFlow
-          </span>
+        <h2 className="text-2xl sm:text-4xl font-semibold text-[#172337] tracking-tight">
+          Traditional Agency vs. <span className="text-[#101D32] underline decoration-[#C6F36B] decoration-4 underline-offset-4">TalentOrbit</span>
         </h2>
-        <p className="text-zinc-400 text-sm sm:text-base max-w-xl mx-auto mt-3">
+        <p className="text-[#64748B] text-sm max-w-xl mx-auto mt-3">
           See why tech startups are replacing legacy staffing agencies with autonomous, full-stack AI firms.
         </p>
       </div>
 
-      <div className="space-y-6">
+      <div className="space-y-4">
         {comparisons.map((c, i) => {
           const Icon = c.icon;
           return (
             <motion.div
               key={i}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="rounded-2xl border border-white/10 bg-black/50 backdrop-blur-md p-6 shadow-xl hover:border-violet-500/30 transition-all"
+              viewport={{ once: true, margin: '-40px' }}
+              transition={{ duration: 0.4, delay: i * 0.08 }}
+              className="rounded-[12px] border border-[#E5EAF0] bg-white p-5 shadow-sm hover:border-[#CBD5E1] transition-colors"
             >
               <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-lg bg-violet-500/10 text-violet-400 border border-violet-500/20">
-                  <Icon className="h-5 w-5" />
+                <div className="p-2 rounded-[10px] bg-[#101D32] text-[#C6F36B]">
+                  <Icon className="h-4 w-4" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">{c.metric}</h3>
-                  <div className="text-xs text-zinc-400">{c.note}</div>
+                  <h3 className="text-[15px] font-semibold text-[#172337]">{c.metric}</h3>
+                  <div className="text-xs text-[#64748B]">{c.note}</div>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Traditional Agency side */}
-                <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-red-500/10">
+                <div className="p-3.5 rounded-[10px] bg-[#F5F7FA] border border-[#E5EAF0]">
                   <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="text-zinc-400 font-medium flex items-center gap-1.5">
-                      <X className="h-3.5 w-3.5 text-red-400" /> Traditional Headhunter
+                    <span className="text-[#64748B] font-medium flex items-center gap-1.5">
+                      <X className="h-3.5 w-3.5 text-[#DC6262]" /> Traditional Headhunter
                     </span>
-                    <span className="text-red-300 font-semibold">{c.traditional}</span>
+                    <span className="text-[#172337] font-medium">{c.traditional}</span>
                   </div>
-                  <div className="h-2 w-full bg-zinc-800 rounded-full overflow-hidden">
+                  <div className="h-2 w-full bg-[#E5EAF0] rounded-full overflow-hidden">
                     <motion.div
                       initial={{ width: 0 }}
                       whileInView={{ width: `${c.traditionalBar}%` }}
                       viewport={{ once: true }}
-                      transition={{ duration: 1, delay: 0.2 }}
-                      className="h-full bg-red-500/40 rounded-full"
+                      transition={{ duration: 0.8, delay: 0.15 }}
+                      className="h-full bg-[#94A3B8] rounded-full"
                     />
                   </div>
                 </div>
 
                 {/* HireFlow AI Firm side */}
-                <div className="p-3.5 rounded-xl bg-violet-950/20 border border-cyan-500/30 shadow-[0_0_15px_rgba(6,182,212,0.1)]">
+                <div className="p-3.5 rounded-[10px] bg-[#101D32] text-white border border-[#172944]">
                   <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="text-cyan-300 font-medium flex items-center gap-1.5">
-                      <Check className="h-3.5 w-3.5 text-cyan-400" /> HireFlow Autonomous
+                    <span className="text-slate-200 font-medium flex items-center gap-1.5">
+                      <Check className="h-3.5 w-3.5 text-[#C6F36B]" /> TalentOrbit Autonomous
                     </span>
-                    <span className="text-emerald-400 font-bold">{c.hireflow}</span>
+                    <span className="text-[#C6F36B] font-semibold">{c.hireflow}</span>
                   </div>
-                  <div className="h-2 w-full bg-zinc-800 rounded-full overflow-hidden">
+                  <div className="h-2 w-full bg-[#172944] rounded-full overflow-hidden">
                     <motion.div
                       initial={{ width: 0 }}
                       whileInView={{ width: `${c.hireflowBar}%` }}
                       viewport={{ once: true }}
-                      transition={{ duration: 1, delay: 0.2 }}
-                      className="h-full bg-gradient-to-r from-violet-500 to-cyan-400 rounded-full"
+                      transition={{ duration: 0.8, delay: 0.15 }}
+                      className="h-full bg-[#C6F36B] rounded-full"
                     />
                   </div>
                 </div>

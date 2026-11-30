@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getInitialCandidates } from '@/lib/store';
 import { Candidate } from '@/lib/types';
 
-// In-memory runtime candidate store for hackathon demo
+// In-memory runtime candidate store for demo mode
 let runtimeCandidates: Candidate[] = getInitialCandidates();
 
 export async function GET() {
